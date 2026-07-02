@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>My Tracker</title>
+<meta name="theme-color" content="#2f6f4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Tracker">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">My Tracker</span>
+    <div class="date-nav">
+      <button id="datePrev" class="icon-btn" aria-label="Previous day">‹</button>
+      <span id="dateLabel">Today</span>
+      <button id="dateNext" class="icon-btn" aria-label="Next day">›</button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- TODAY VIEW -->
+  <section id="view-today" class="view">
+    <div class="card totals-card">
+      <div class="ring-row" id="ringRow"></div>
+      <div class="macro-bars" id="macroBars"></div>
+    </div>
+
+    <div class="card activity-summary-card" id="activitySummaryCard"></div>
+
+    <div id="mealSections"></div>
+
+    <button class="fab" id="openAddFood">+ Add food</button>
+  </section>
+
+  <!-- SEARCH VIEW (modal-style full screen) -->
+  <section id="view-search" class="view hidden">
+    <div class="search-header">
+      <button class="icon-btn" id="closeSearch">‹ Back</button>
+      <input type="text" id="searchInput" placeholder="Search foods…" autocomplete="off">
+      <button class="icon-btn" id="openScanner" title="Scan barcode">📷</button>
+    </div>
+    <div class="meal-target-picker">
+      Add to:
+      <select id="mealTargetSelect">
+        <option value="breakfast">Breakfast</option>
+        <option value="lunch">Lunch</option>
+        <option value="dinner">Dinner</option>
+        <option value="snack">Snack</option>
+      </select>
+    </div>
+    <div id="searchStatus" class="search-status"></div>
+    <div id="searchResults" class="results-list"></div>
+  </section>
+
+  <!-- SCANNER VIEW -->
+  <section id="view-scanner" class="view hidden">
+    <div class="search-header">
+      <button class="icon-btn" id="closeScanner">‹ Back</button>
+      <span>Scan barcode</span>
+      <span style="width:2.2rem"></span>
+    </div>
+    <div id="scannerContainer"></div>
+    <div id="scannerStatus" class="search-status"></div>
+  </section>
+
+  <!-- SERVING PICKER (modal) -->
+  <div id="servingModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="servingFoodName">Food</h3>
+      <p class="muted" id="servingFoodBase"></p>
+      <label>Amount
+        <div class="serving-row">
+          <input type="number" id="servingQty" value="1" min="0" step="0.1">
+          <select id="servingUnit"></select>
+        </div>
+      </label>
+      <div class="preview-macros" id="servingPreview"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="servingCancel">Cancel</button>
+        <button class="btn primary" id="servingConfirm">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY VIEW -->
+  <section id="view-activity" class="view hidden">
+    <div class="section-header"><h2>Activity</h2></div>
+    <p class="muted small-note">Log runs and workouts to see calories burned, so your target adjusts for how active you are — not just your recovery baseline.</p>
+    <div class="search-header" style="padding-top:0">
+      <input type="text" id="activitySearchInput" placeholder="Search activity (running, tennis, hiking…)" autocomplete="off">
+    </div>
+    <div id="activityPickerResults" class="results-list"></div>
+    <div class="section-header" style="margin-top:1.1rem"><h3>Logged today</h3></div>
+    <div id="activityLoggedList" class="results-list"></div>
+  </section>
+
+  <!-- ACTIVITY DETAIL MODAL -->
+  <div id="activityDetailModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="actModalName">Activity</h3>
+      <label id="actCustomNameLabel" style="display:none">Activity name
+        <input type="text" id="actCustomName" placeholder="e.g. Trampoline park">
+      </label>
+      <label id="actDistanceLabel" style="display:none">Distance
+        <div class="serving-row">
+          <input type="number" id="actDistance" min="0" step="0.01" placeholder="e.g. 3.1">
+          <select id="actDistanceUnit">
+            <option value="mi">mi</option>
+            <option value="km">km</option>
+          </select>
+        </div>
+      </label>
+      <label>Duration (minutes)
+        <input type="number" id="actDuration" min="0" step="1" placeholder="e.g. 30">
+      </label>
+      <label id="actEffortLabel" style="display:none">Effort level
+        <select id="actEffort">
+          <option value="light">Light</option>
+          <option value="moderate" selected>Moderate</option>
+          <option value="vigorous">Vigorous</option>
+        </select>
+      </label>
+      <label>Or enter calories burned directly (optional — overrides the estimate)
+        <input type="number" id="actOverrideCal" min="0" placeholder="e.g. from a fitness watch">
+      </label>
+      <div class="preview-macros" id="actPreview"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="actCancel">Cancel</button>
+        <button class="btn primary" id="actConfirm">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY FOODS VIEW -->
+  <section id="view-myfoods" class="view hidden">
+    <div class="section-header">
+      <h2>My Foods</h2>
+      <button class="btn primary small" id="newMyFood">+ New</button>
+    </div>
+    <p class="muted small-note">Save your own recipes and building blocks (proteins, carbs, sauces) so mix-and-match meals are one tap to log.</p>
+    <div id="myFoodsList" class="results-list"></div>
+  </section>
+
+  <!-- MY FOOD EDITOR (modal) -->
+  <div id="myFoodModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="myFoodModalTitle">New food</h3>
+      <label>Name <input type="text" id="mfName" placeholder="e.g. Korean beef bowl base"></label>
+      <label>Serving label <input type="text" id="mfServingLabel" placeholder="e.g. 1 bowl, 100g, 1 cup"></label>
+      <div class="grid4">
+        <label>Calories <input type="number" id="mfCal" min="0"></label>
+        <label>Protein g <input type="number" id="mfProtein" min="0"></label>
+        <label>Carbs g <input type="number" id="mfCarbs" min="0"></label>
+        <label>Fat g <input type="number" id="mfFat" min="0"></label>
+      </div>
+      <label>Tag (optional)
+        <select id="mfTag">
+          <option value="">None</option>
+          <option value="protein">Protein</option>
+          <option value="carb">Carb</option>
+          <option value="veg">Veg</option>
+          <option value="sauce">Sauce</option>
+          <option value="meal">Full meal</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mfDelete" style="display:none">Delete</button>
+        <button class="btn ghost" id="mfCancel">Cancel</button>
+        <button class="btn primary" id="mfSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <section id="view-history" class="view hidden">
+    <h2>History</h2>
+    <div id="historyList" class="results-list"></div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section id="view-settings" class="view hidden">
+    <h2>Settings</h2>
+    <div class="card">
+      <label>Body weight
+        <div class="serving-row">
+          <input type="number" id="setWeight" min="0" step="0.1">
+          <select id="setWeightUnit">
+            <option value="lb">lb</option>
+            <option value="kg">kg</option>
+          </select>
+        </div>
+      </label>
+      <button class="btn secondary small" id="applySuggested">Use suggested targets</button>
+      <p class="muted small-note">Based on general post-surgical recovery guidance (~15–20 cal/lb and ~1g protein/lb of body weight). Not medical advice — confirm with your care team.</p>
+      <label>Daily calorie target <input type="number" id="setCalTarget" min="0"></label>
+      <label>Daily protein target (g) <input type="number" id="setProteinTarget" min="0"></label>
+      <label>Daily carb target (g) <input type="number" id="setCarbTarget" min="0"></label>
+      <label>Daily fat target (g) <input type="number" id="setFatTarget" min="0"></label>
+      <button class="btn primary" id="saveSettings">Save settings</button>
+    </div>
+
+    <div class="card">
+      <h3>USDA FoodData Central API key</h3>
+      <p class="muted small-note">The app works out of the box with a shared demo key (low rate limit — you may get errors if it's overused). Get your own free instant key at
+        <a href="https://api.data.gov/signup/" target="_blank" rel="noopener">api.data.gov/signup</a> and paste it below.</p>
+      <input type="text" id="setApiKey" placeholder="DEMO_KEY">
+      <button class="btn secondary small" id="saveApiKey">Save key</button>
+    </div>
+
+    <div class="card">
+      <h3>Backup</h3>
+      <p class="muted small-note">Your data lives only on this device. Export regularly so you don't lose it.</p>
+      <button class="btn secondary" id="exportData">Export backup (.json)</button>
+      <label class="btn secondary file-btn">Import backup
+        <input type="file" id="importData" accept="application/json" style="display:none">
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>Danger zone</h3>
+      <button class="btn danger" id="wipeData">Erase all data on this device</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar">
+  <button class="tab active" data-view="today"><span>📋</span>Today</button>
+  <button class="tab" data-view="activity"><span>🏃</span>Activity</button>
+  <button class="tab" data-view="myfoods"><span>🍱</span>My Foods</button>
+  <button class="tab" data-view="history"><span>📈</span>History</button>
+  <button class="tab" data-view="settings"><span>⚙️</span>Settings</button>
+</nav>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
